@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선생님 안내 - 숫자 섬 탐험대</title>
+<style>
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:linear-gradient(#bfeaff,#7fd0f0);color:#10335a;line-height:1.6}
+main{max-width:900px;margin:0 auto;padding:18px 16px 40px}
+h1{margin:6px 0 2px;font-size:30px;color:#0b4f93}
+h2{margin:22px 0 6px;font-size:20px;color:#0b5aa0;border-left:8px solid #ffb300;padding-left:10px}
+.card{background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+ul{margin:4px 0;padding-left:20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid #cfe1f3;padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#e6f3ff;white-space:nowrap}
+td.b{color:#c62828;font-weight:700}
+a.back{display:inline-block;margin-top:8px;color:#0b4f93;font-weight:700}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{border:0;border-radius:999px;padding:6px 16px;font-weight:700;font-size:15px;background:#dbe9f7;cursor:pointer}
+.tabs button.on{background:#1c93e6;color:#fff}
+code{background:#eef5ff;padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">&larr; 게임으로</a>
+<h1>숫자 섬 탐험대 - 선생님 안내</h1>
+<div class="card">문제를 맞히면 대포가 발사되어 몰려오는 파도 괴물을 물리칩니다. 학년을 고르면 그 학년의 수와 연산 내용으로 섬 20곳(보스 4곳)이 펼쳐집니다. 문제는 매번 새로 만들어지므로 같은 섬을 다시 해도 문제가 달라집니다.</div>
+
+<h2>수업에서 쓰는 법</h2>
+<div class="card"><ul>
+<li><b>1차시(15~25분)</b>: 학년 고르기 &rarr; 1번 섬부터. 한 섬은 1~1.5분, 한 시간에 보통 8~12개 섬을 지나갑니다.</li>
+<li><b>다음 차시</b>: 같은 기기(같은 브라우저)에서 이어서 합니다. 진행 기록(별, 동료, 장비, 메달)은 기기에 저장됩니다.</li>
+<li>보기를 누르거나 키보드 <code>1</code>~<code>4</code>를 누릅니다. 틀리면 괴물이 조금 다가오고, 두 번 틀리면 정답이 반짝여서 확인하고 이어 갑니다.</li>
+<li>괴물이 닿으면 하트가 줄고, 하트가 모두 없어지면 다시 도전합니다. 별은 잃은 하트 수로 정해지며(0개 3별, 1개 2별, 그 이상 1별) 정답률은 보여 주지 않습니다.</li>
+<li>시작 화면의 <b>천천히</b>를 켜면 괴물 속도가 느려집니다. 학년보다 어려워하는 학생이나 처음 하는 학생에게 권합니다.</li>
+<li>섬을 처음 이기면 동료를 얻습니다. 도감에서 동료를 눌러 함께 가면 효과(파도 느려짐, 하트 추가, 오답 보기 하나 지움, 연속 정답 빨리 참, 얼음 오래 감)가 생깁니다.</li>
+<li>한 번에 이어서 맞히면 얼음 파도가 터져 괴물이 잠시 멈춥니다. 쉬어가기보다 정확히 푸는 것이 유리합니다.</li>
+<li>학생이 헷갈린 문제는 결과 화면의 &lsquo;다시 볼까요?&rsquo;에 정답과 함께 나옵니다. 수업 마무리 때 함께 살펴보면 좋습니다.</li>
+</ul></div>
+
+<h2>학년별 섬과 다루는 내용</h2>
+<div class="card">
+<div class="tabs" id="tabs"></div>
+<table id="tbl"><thead><tr><th>섬</th><th>이름</th><th>내용</th></tr></thead><tbody></tbody></table>
+<p style="font-size:13px;margin:8px 0 0">빨간 글씨는 보스 섬입니다. 보스 섬에서는 같은 영역의 문제가 더 어렵게 섞여 나오고, 이기면 장비를 얻습니다.</p>
+</div>
+
+<h2>알아 두면 좋은 점</h2>
+<div class="card"><ul>
+<li>소리는 처음에 켜져 있고, 시작 화면에서 끌 수 있습니다. 서버 없이 작동하며 학생 정보는 수집하지 않습니다.</li>
+<li>크롬북, 태블릿, 휴대폰의 터치와 키보드 모두 됩니다. 가로·세로 화면 모두 쓸 수 있습니다.</li>
+<li>기록을 지우려면 브라우저의 사이트 데이터를 삭제합니다.</li>
+<li>시험용 주소: <code>?grade=4&amp;stage=7</code> (해당 섬으로 바로 시작), <code>?auto</code> (자동 플레이 시험), <code>?unlock</code> (모든 섬 열기).</li>
+</ul></div>
+</main>
+<script src="problems.js"></script>
+<script>
+const NAMES=['조개섬','소라섬','불가사리섬','산호섬','집게 대왕의 둥지','바나나섬','덩굴섬','앵무새섬','폭포섬','넝쿨 신전','용암섬','연기섬','바위섬','온천섬','불꽃 산','눈꽃섬','고드름섬','오로라섬','별빛섬','얼음 성'];
+const tabs=document.getElementById('tabs'),tb=document.querySelector('#tbl tbody');
+function show(g){tabs.innerHTML=[3,4,5,6].map(x=>`<button class="${x===g?'on':''}" data-g="${x}">${x}학년</button>`).join('');tb.innerHTML=MG.GR[g].map((s,i)=>`<tr><td${s.b?' class="b"':''}>${i+1}</td><td${s.b?' class="b"':''}>${NAMES[i]}</td><td>${s.b?s.k+' - 앞 섬 내용을 섞은 종합 문제':s.k}</td></tr>`).join('')}
+tabs.onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.g)};show(3);
+</script>
+</body>
+</html>
