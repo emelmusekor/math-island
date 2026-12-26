@@ -108,9 +108,9 @@ const MSs = (w, n, d) => (n < 1 || n >= d || w < 0) ? null : (w ? `${w} ${n}/${d
 T.fadd4 = lv => {
   const d = R(5, 13);
   if (lv === 1) {
-    if (R(0, 1)) { const a = R(1, d - 2), b = R(1, d - 1 - a), n = a + b; if (gcd(n, d) !== 1) return null; return mk(`${a}/${d} + ${b}/${d} = ?`, `${n}/${d}`, [`${n}/${2 * d}`, MSs(0, n + 1, d), MSs(0, n - 1, d), `${a * b}/${d}`, `${n + 2}/${d}`], { t: 'fr', op: '+', x: [0, a, d], y: [0, b, d] }); }
+    if (R(0, 1)) { const a = R(1, d - 2), b = R(1, d - 1 - a), n = a + b; if (gcd(n, d) !== 1) return null; return mk(`${a}/${d} + ${b}/${d} = ?`, `${n}/${d}`, [`${n}/${2 * d}`, MSs(0, n + 1, d), MSs(0, n - 1, d), a * b < d ? `${a * b}/${d}` : null, MSs(0, n + 2, d), MSs(0, n - 2, d), `${n}/${d + 1}`], { t: 'fr', op: '+', x: [0, a, d], y: [0, b, d] }); }
     const a = R(2, d - 1), b = R(1, a - 1), n = a - b; if (gcd(n, d) !== 1) return null;
-    return mk(`${a}/${d} − ${b}/${d} = ?`, `${n}/${d}`, [MSs(0, n + 1, d), MSs(0, n + 2, d), `${a + b}/${d}`, `${n}/${d + 1}`, `${n}/${a}`], { t: 'fr', op: '-', x: [0, a, d], y: [0, b, d] });
+    return mk(`${a}/${d} − ${b}/${d} = ?`, `${n}/${d}`, [MSs(0, n + 1, d), MSs(0, n + 2, d), `${a + b}/${d}`, `${n}/${d + 1}`, MSs(0, n - 1, d)], { t: 'fr', op: '-', x: [0, a, d], y: [0, b, d] });
   }
   if (lv === 2) {
     if (R(0, 2) === 0) { const a = R(1, d - 1), n = d - a; if (gcd(n, d) !== 1) return null; return mk(`1 − ${a}/${d} = ?`, `${n}/${d}`, [`${a}/${d}`, MSs(0, n + 1, d), MSs(0, n - 1, d), `${n}/${d + 1}`], { t: 'fr', op: '-', x: [1, 0, d], y: [0, a, d] }); }
@@ -127,7 +127,7 @@ T.fadd4 = lv => {
 T.fconv4 = lv => {
   const d = R(3, 9), w = R(1, 6), r = R(1, d - 1); if (gcd(r, d) !== 1) return null; const n = w * d + r;
   if (R(0, 1)) return mk(`대분수로 나타내면?\n${n}/${d}`, MS(w, r, d), [r + 1 < d ? MS(w, r + 1, d) : null, MS(w + 1, r, d), MS(w, d - r, d), r > 1 ? MS(w, r - 1, d) : null, w > 1 ? MS(w - 1, r, d) : null], { t: 'conv', n, d, w, r });
-  return mk(`가분수로 나타내면?\n${MS(w, r, d)}`, `${n}/${d}`, [`${w + r}/${d}`, `${w * d - r}/${d}`, `${n + 1}/${d}`, `${n - 1}/${d}`, `${w * r}/${d}`], { t: 'conv', n, d, w, r });
+  return mk(`가분수로 나타내면?\n${MS(w, r, d)}`, `${n}/${d}`, [`${w + r}/${d}`, `${w * d - r}/${d}`, `${n + 1}/${d}`, `${n - 1}/${d}`, w * r > d ? `${w * r}/${d}` : null].filter(s => s && s !== `${d}/${d}`), { t: 'conv', n, d, w, r });
 };
 T.dadd4 = lv => {
   if (lv === 1) { const a = R(11, 99), b = R(11, 99), add = R(0, 1); if (add) return mk(`${D(a, 1)} + ${D(b, 1)} = ?`, D(a + b, 1), [D(a + b + 1, 1), D(a + b - 1, 1), D(a + b + 10, 1), D(a + b - 10, 1), D(a + b, 2)], { t: 'dec', op: '+', a, pa: 1, b, pb: 1 });
@@ -191,7 +191,7 @@ T.gl5 = lv => {
 };
 T.red5 = lv => {
   const q = R(2, lv === 1 ? 8 : 12), p = R(1, q - 1); if (gcd(p, q) !== 1) return null; const k = R(2, lv === 1 ? 4 : lv === 2 ? 8 : 12), n = p * k, d = q * k;
-  const dis = [`${p + 1}/${q}`, `${p}/${q + 1}`, `${Math.max(p - 1, 1)}/${q}`]; for (const j of divisors(k)) if (j > 1 && j < k) dis.unshift(`${p * j}/${q * j}`);
+  const dis = [p + 1 < q ? `${p + 1}/${q}` : `${p}/${q + 2}`, `${p}/${q + 1}`, p > 1 ? `${p - 1}/${q}` : `${p + 1}/${q + 2}`]; for (const j of divisors(k)) if (j > 1 && j < k) dis.unshift(`${p * j}/${q * j}`);
   if (q * k > 99) return null;
   return mk(`${n}/${d}의 기약분수는?`, `${p}/${q}`, dis.filter(s => s !== `${p}/${q}`), { t: 'red', n, d });
 };

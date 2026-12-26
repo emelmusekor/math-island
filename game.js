@@ -204,7 +204,9 @@ function rich(s) { return esc(s).replace(/(?:(\d+) )?(\d+)\/(\d+)/g, (m, w, n, d
 function renderTitle() {
   $('#gcards').innerHTML = [3, 4, 5, 6].map(g => `<button class="gc" data-g="${g}" style="--c:${GCOL[g][0]};--d:${GCOL[g][1]}"><div class="n">${g}<small>학년</small></div><div class="p">별 ${starsOf(g)} / 60</div><div class="p">동료 ${save.comp.filter(x => x.startsWith(g + '-')).length} / 20</div></button>`).join('');
   $('#tgSlow').classList.toggle('on', !!save.slow); $('#tgSnd').classList.toggle('on', !!save.snd);
+  $('#tgSlow').setAttribute('aria-checked', !!save.slow); $('#tgSnd').setAttribute('aria-checked', !!save.snd);
 }
+['#tgSlow', '#tgSnd'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); $(s).click(); } }));
 $('#gcards').addEventListener('click', e => { const b = e.target.closest('.gc'); if (!b) return; AU.click(); grade = +b.dataset.g; save.grade = grade; persist(); renderMap(); show('map'); });
 $('#tgSlow').onclick = () => { save.slow = !save.slow; persist(); renderTitle(); AU.click(); };
 $('#tgSnd').onclick = () => { save.snd = !save.snd; persist(); renderTitle(); AU.click(); };
@@ -294,7 +296,7 @@ function startStage(idx) {
   P = {
     g: grade, idx, def, boss, reg: Math.floor(idx / 5), maxH: 3 + (pk === 1 ? 1 : 0), hearts: 3 + (pk === 1 ? 1 : 0), lost: 0, mons: [], spawned: 0, total: 8 + Math.floor(idx / 5), spawnT: .3, Tn, gap: Tn * .5,
     v: (1 / (boss ? Math.max(hp * 7.5, 50) * slow : Tn)) * (pk === 0 ? .88 : 1), bossHp: hp, minT: Tn * .8, combo: 0, need: pk === 3 ? 3 : 5, best: 0, freeze: 0, frz: pk === 4 ? 8 : 5,
-    parts: [], proj: [], texts: [], shake: 0, flash: 0, front: null, wrong: 0, dis: new Set(), ready: 1.6, over: null, endT: 0, missed: new Map(), t: 0, recoil: 0, bot: 1, kills: 0
+    parts: [], proj: [], texts: [], shake: 0, flash: 0, front: null, wrong: 0, dis: new Set(), ready: 1.6, over: null, endT: 0, missed: new Map(), seen: 0, lock: 0, t: 0, recoil: 0, bot: 1, kills: 0
   };
   show('play'); closeModal(); fit(); $('#pName').textContent = ISL[idx] + (boss ? ' (보스)' : '');
   $('#qbox').innerHTML = ''; $('#choices').innerHTML = ''; hudHearts(); hudCombo();
@@ -326,7 +328,7 @@ const monPos = (m, G) => ({ x: G.spawnX + (G.campX - G.spawnX) * m.p, y: G.laneY
 function addMiss(prob) { if (!P.missed.has(prob.q) && P.missed.size < 4) P.missed.set(prob.q, prob); }
 
 function answer(i) {
-  if (!P || P.over || P.ready > 0 || P.paused || !P.front || P.dis.has(i)) return;
+  if (!P || P.over || P.ready > 0 || P.lock > 0 || P.paused || !P.front || P.dis.has(i)) return;
   const m = P.front, pr = m.prob, ok = pr.c[i] === pr.a, G = geo(), mp = monPos(m, G); const btn = $('#choices').children[i];
   if (ok) {
     AU.ok(); if (P.wrong === 0) { P.combo++; P.streak = (P.streak || 0) + 1; save.stat.combo = Math.max(save.stat.combo, P.streak); } else { P.combo = 0; P.streak = 0; }
@@ -337,7 +339,7 @@ function answer(i) {
     if (P.combo >= P.need) { P.combo = 0; P.freeze = P.frz; AU.combo(); say('얼음 파도!', W / 2, H * .3, '#9ff3ff', 1.6); }
     hudCombo();
   } else {
-    AU.bad(); P.wrong++; P.dis.add(i); btn.classList.add('bad'); addMiss(pr); P.combo = 0; P.streak = 0; hudCombo(); m.p = Math.min(.985, m.p + (m.boss ? .03 : .06)); P.shake = .25;
+    AU.bad(); P.wrong++; P.lock = .5; if (P.wrong === 2) P.seen++; P.dis.add(i); btn.classList.add('bad'); addMiss(pr); P.combo = 0; P.streak = 0; hudCombo(); m.p = Math.min(.985, m.p + (m.boss ? .03 : .06)); P.shake = .25;
     say('괜찮아요! 다시!', mp.x, mp.y - mp.r * 1.4, '#ffd0d0');
     if (P.wrong >= 2) { [...$('#choices').children].forEach((b, k) => { if (pr.c[k] === pr.a) b.classList.add('hint'); else b.classList.add('dis'); }); }
   }
@@ -352,7 +354,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && scr
 
 function updatePlay(dt) {
   const G = geo();
-  P.t += dt; P.recoil = Math.max(0, P.recoil - dt * 5); P.shake = Math.max(0, P.shake - dt); P.flash = Math.max(0, P.flash - dt * 2);
+  P.t += dt; P.lock = Math.max(0, P.lock - dt); P.recoil = Math.max(0, P.recoil - dt * 5); P.shake = Math.max(0, P.shake - dt); P.flash = Math.max(0, P.flash - dt * 2);
   if (P.ready > 0) { P.ready -= dt; const rd = $('#ready'); rd.textContent = P.ready > .5 ? '준비!' : '출발!'; if (P.ready <= 0) rd.classList.add('hidden'); return; }
   // 파티클·글자
   for (const p of P.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; } P.parts = P.parts.filter(p => p.life > 0);
@@ -424,12 +426,12 @@ function showResult(win) {
   const { g, idx, boss } = P; let html = '';
   const missHTML = P.missed.size ? `<div class="miss"><b>다시 볼까요?</b>${[...P.missed.values()].slice(0, 3).map(p => `<div><span>${rich(p.q.replace('\n', ' '))}</span><span>${rich(p.a)}</span></div>`).join('')}</div>` : '';
   if (win) {
-    AU.win(); const stars = P.lost === 0 ? 3 : P.lost === 1 ? 2 : 1; const prev = stOf(g, idx); save.st[g][idx] = Math.max(prev, stars); for (let i = 0; i < 20; i++) save.st[g][i] = save.st[g][i] || 0;
+    AU.win(); const stars = Math.max(1, 3 - P.lost - (P.seen >= 5 ? 2 : P.seen >= 2 ? 1 : 0)); const prev = stOf(g, idx); save.st[g][idx] = Math.max(prev, stars); for (let i = 0; i < 20; i++) save.st[g][i] = save.st[g][i] || 0;
     const rw = []; const cid = g + '-' + idx; if (!save.comp.includes(cid)) { save.comp.push(cid); rw.push(`<div class="rw"><canvas data-comp="${g}-${idx}"></canvas><div>새 동료 ${CNAME[idx]}!<small>${PERK[idx % 5]}</small></div></div>`); if (!save.eq) save.eq = cid; }
     if (boss) { const r = Math.floor(idx / 5), gid = g + '-' + r; if (!save.gear.includes(gid)) { save.gear.push(gid); rw.push(`<div class="rw"><canvas data-gear="${g}-${r}"></canvas><div>새 장비 ${GNAME[r]}!<small>영웅이 멋지게 변해요</small></div></div>`); } }
     const nm = checkMedals(); persist();
     const medalHTML = nm.map(m => `<div class="rw" style="background:#e9fbe9;border-color:#7be07b"><div style="width:48px">${medalSVG(m.c)}</div><div>메달! ${m.n}<small>${m.d}</small></div></div>`).join('');
-    html = `<div class="card"><h1>${boss ? '보스를 이겼어요!' : '섬을 지켰어요!'}</h1><div class="stars">${[1, 2, 3].map(k => `<span>${STAR(stars >= k, 64).replace('<svg', `<svg class="${stars >= k ? 'pop' : ''}" style="animation-delay:${k * .2}s"`)}</span>`).join('')}</div>${rw.join('')}${medalHTML}${missHTML}<div class="btns"><button class="btn gray" id="rMap">지도</button><button class="btn blue" id="rAgain">다시</button>${idx < 19 ? '<button class="btn green" id="rNext">다음 섬</button>' : ''}</div></div>`;
+    html = `<div class="card"><h1>${boss ? '보스를 이겼어요!' : '섬을 지켰어요!'}</h1><div class="stars">${[1, 2, 3].map(k => `<span>${STAR(stars >= k, 64).replace('<svg', `<svg class="${stars >= k ? 'pop' : ''}" style="animation-delay:${k * .2}s"`)}</span>`).join('')}</div>${stars < 3 ? `<p>${P.lost ? '하트를 지키면' : '정답이 반짝이기 전에 맞히면'} 별을 더 받아요</p>` : ''}${rw.join('')}${medalHTML}${missHTML}<div class="btns"><button class="btn gray" id="rMap">지도</button><button class="btn blue" id="rAgain">다시</button>${idx < 19 ? '<button class="btn green" id="rNext">다음 섬</button>' : ''}</div></div>`;
   } else {
     html = `<div class="card"><h1 class="lose">파도에 휩쓸렸어요!</h1><p>다시 도전해요. 이번에는 더 잘할 수 있어요!</p>${missHTML}<div class="btns"><button class="btn gray" id="rMap">지도</button><button class="btn green" id="rAgain">다시 도전</button></div></div>`;
   }
