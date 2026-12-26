@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .logo{font-weight:900;font-size:min(13vw,92px);line-height:1;text-align:center;color:#fff;letter-spacing:-1px;text-shadow:0 4px 0 #0b4f93,0 8px 0 #0b4f93,0 12px 22px rgba(0,0,0,.35);-webkit-text-stroke:2px #0b4f93;paint-order:stroke fill;animation:bob 3s ease-in-out infinite}
 .logo b{display:inline-block;color:#ffd54a}
 .logo i{font-style:normal;color:#ff8a65}
-.logo small{display:block;font-size:.34em;margin-bottom:.15em;color:#c9f1ff;-webkit-text-stroke:1.5px #0b4f93;letter-spacing:3px}
+.logo small{display:table;margin:0 auto .7em;padding:.32em .95em;border-radius:99px;background:#0b5aa0;font-size:.27em;color:#fff;-webkit-text-stroke:0;text-shadow:none;letter-spacing:1px}
 @keyframes bob{50%{transform:translateY(-8px)}}
 .gcards{display:flex;gap:min(2.4vw,18px);flex-wrap:wrap;justify-content:center;max-width:900px}
 .gc{width:min(40vw,190px);padding:14px 10px 12px;border-radius:26px;background:var(--c);color:#fff;text-align:center;box-shadow:0 8px 0 var(--d),0 14px 24px rgba(0,0,0,.3);transition:transform .1s;position:relative;overflow:hidden}
@@ -99,6 +99,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .ch.dis{pointer-events:none;opacity:.35}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @keyframes glow{to{box-shadow:0 6px 0 var(--d),0 0 0 6px #fff,0 0 22px 8px #ffee58}}
+/* 눕힌 휴대폰: 제목과 학년 단추 네 개가 한 화면에 */
+@media(max-height:520px){.logo{font-size:min(9vw,13vh)}.logo small{font-size:14px;margin-bottom:.5em}.gcards{flex-wrap:nowrap}.gc{width:min(21vw,150px);padding:8px 6px;border-radius:20px}.gc .n{font-size:40px}.tlink{bottom:0}}
 @media(max-width:700px){#choices{grid-template-columns:1fr 1fr}.ch{height:min(11vh,80px)}}
 @media(max-height:520px){#hud{min-height:40px;padding-top:4px;padding-bottom:4px}#qbox{min-height:50px}#qbox .q1{display:none}#qbox .q2{font-size:24px}.ch{height:50px;min-height:46px;font-size:22px}#choices{padding:4px 8px}.ibtn{width:36px;height:36px}}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .08em;line-height:1.05;font-size:.78em}
@@ -177,6 +179,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 <div id="modal" class="hidden"></div>
 <script src="problems.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

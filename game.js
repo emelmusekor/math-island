@@ -332,7 +332,7 @@ function answer(i) {
   const m = P.front, pr = m.prob, ok = pr.c[i] === pr.a, G = geo(), mp = monPos(m, G); const btn = $('#choices').children[i];
   if (ok) {
     AU.ok(); if (P.wrong === 0) { P.combo++; P.streak = (P.streak || 0) + 1; save.stat.combo = Math.max(save.stat.combo, P.streak); } else { P.combo = 0; P.streak = 0; }
-    P.recoil = 1; P.proj.push({ m, t: 0, x0: G.heroX + G.u * 1.2, y0: G.heroY - G.u * .95, boss: m.boss });
+    P.recoil = 1; P.lock = .3; P.proj.push({ m, t: 0, x0: G.heroX + G.u * 1.2, y0: G.heroY - G.u * .95, boss: m.boss });
     say(['좋아요!', '명중!', '굿!', '멋져요!', '대단해요!'][R(0, 4)], mp.x, mp.y - mp.r * 1.4, '#fff3a0');
     if (m.boss) { m.hp--; if (m.hp > 0) { m.prob = MG.stageProblem(P.g, P.idx, true); P.wrong = 0; renderQ(m); } else { m.dying = 1; P.mons.forEach(o => { if (o !== m) o.dying = 1; }); P.over = 'win'; P.endT = 1.7; P.front = null; } }
     else { m.dying = 1; P.wrong = 0; }
@@ -450,7 +450,10 @@ const bubbles = Array.from({ length: 16 }, (_, i) => ({ x: Math.random(), y: Mat
 function drawBg(t) {
   const d = Math.min(2, window.devicePixelRatio || 1), w = bg.clientWidth, h = bg.clientHeight; if (bw !== w || bh !== h) { bg.width = w * d; bg.height = h * d; bw = w; bh = h; }
   bx.setTransform(d, 0, 0, d, 0, 0); drawSky(bx, w, h, t, 0, h * .42);
-  for (const b of bubbles) { b.y -= b.sp * .016; if (b.y < -.1) { b.y = 1.1; b.x = Math.random(); } const x = b.x * w, y = b.y * h, r = (18 + b.s * 20) * (w > 700 ? 1.3 : 1); bx.globalAlpha = .55; circ(bx, x, y, r, 'rgba(255,255,255,.35)'); bx.strokeStyle = 'rgba(255,255,255,.8)'; bx.lineWidth = 2; bx.stroke(); bx.globalAlpha = .85; bx.fillStyle = '#fff'; bx.font = `900 ${r}px sans-serif`; bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText(b.n, x, y + 2); bx.globalAlpha = 1; }
+  // 제목·학년 단추 뒤로는 숫자가 지나가지 않게 가까워지면 흐려진다
+  const box = screen === 'title' ? [$('#title .logo'), $('#title .opts')].map(e => e.getBoundingClientRect()) : null, half = box && Math.max(box[0].width / 2, $('#gcards').lastElementChild.getBoundingClientRect().right - w / 2);
+  for (const b of bubbles) { b.y -= b.sp * .016; if (b.y < -.1) { b.y = 1.1; b.x = Math.random(); } const x = b.x * w, y = b.y * h, r = (18 + b.s * 20) * (w > 700 ? 1.3 : 1); let k = 1; if (box) { const dx = Math.max(0, Math.abs(x - w / 2) - half), dy = Math.max(0, box[0].top - y, y - box[1].bottom); k = Math.min(1, Math.max(0, (Math.hypot(dx, dy) - r) / 40)); if (!k) continue; }
+    bx.globalAlpha = .55 * k; circ(bx, x, y, r, 'rgba(255,255,255,.35)'); bx.strokeStyle = 'rgba(255,255,255,.8)'; bx.lineWidth = 2; bx.stroke(); bx.globalAlpha = .85 * k; bx.fillStyle = '#fff'; bx.font = `900 ${r}px sans-serif`; bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText(b.n, x, y + 2); bx.globalAlpha = 1; }
   bx.textBaseline = 'alphabetic';
 }
 
