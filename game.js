@@ -18,7 +18,7 @@ const REG = [
   { name: '얼음 왕국', sky: ['#262a6e', '#7b88d8'], sea: ['#4f86d6', '#1c3a8c'], bg: 'linear-gradient(#c9d6ff,#9ab0f0)', tc: '#24307a', sand: '#f2f8ff', boss: '얼음 용' }
 ];
 const ISL = ['조개섬', '소라섬', '불가사리섬', '산호섬', '집게 대왕의 둥지', '바나나섬', '덩굴섬', '앵무새섬', '폭포섬', '넝쿨 신전', '용암섬', '연기섬', '바위섬', '온천섬', '불꽃 산', '눈꽃섬', '고드름섬', '오로라섬', '별빛섬', '얼음 성'];
-const GCOL = { 3: ['#ff7a59', '#c4472a'], 4: ['#f5b800', '#b88400'], 5: ['#2fc59a', '#1a8a6a'], 6: ['#6f8cff', '#3f56c4'] };
+const GCOL = { 3: ['#d34329', '#952612'], 4: ['#f5b800', '#b88400', '#4a2c00'], 5: ['#178563', '#0e5a42'], 6: ['#4a63dc', '#2f429c'] };
 const GEARC = { 3: '#4fc3f7', 4: '#ffd54a', 5: '#66d17a', 6: '#c77dff' };
 const CNAME = ['콩이', '보리', '두부', '모찌', '밤이', '호두', '별이', '구름', '솜이', '초코', '몽이', '하루', '나나', '토리', '깨비', '보람', '마루', '달이', '새봄', '누리'];
 const GNAME = ['탐험 모자', '황금 대포', '별빛 망토', '승리 깃발'];
@@ -202,7 +202,7 @@ function rich(s) { return esc(s).replace(/(?:(\d+) )?(\d+)\/(\d+)/g, (m, w, n, d
 
 /* ---------- 타이틀 ---------- */
 function renderTitle() {
-  $('#gcards').innerHTML = [3, 4, 5, 6].map(g => `<button class="gc" data-g="${g}" style="--c:${GCOL[g][0]};--d:${GCOL[g][1]}"><div class="n">${g}<small>학년</small></div><div class="p">별 ${starsOf(g)} / 60</div><div class="p">동료 ${save.comp.filter(x => x.startsWith(g + '-')).length} / 20</div></button>`).join('');
+  $('#gcards').innerHTML = [3, 4, 5, 6].map(g => `<button class="gc" data-g="${g}" style="--c:${GCOL[g][0]};--d:${GCOL[g][1]}${GCOL[g][2] ? ';color:' + GCOL[g][2] + ';text-shadow:none' : ''}"><div class="n"${GCOL[g][2] ? ' style="text-shadow:none"' : ''}>${g}<small>학년</small></div><div class="p">별 ${starsOf(g)} / 60</div><div class="p">동료 ${save.comp.filter(x => x.startsWith(g + '-')).length} / 20</div></button>`).join('');
   $('#tgSlow').classList.toggle('on', !!save.slow); $('#tgSnd').classList.toggle('on', !!save.snd);
   $('#tgSlow').setAttribute('aria-checked', !!save.slow); $('#tgSnd').setAttribute('aria-checked', !!save.snd);
 }
@@ -286,7 +286,7 @@ const cv = $('#cv'), cx = cv.getContext('2d');
 let W = 800, H = 400, P = null, uid = 0;
 function fit() { const r = cv.getBoundingClientRect(); const d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(10, Math.round(r.width * d)); cv.height = Math.max(10, Math.round(r.height * d)); W = r.width; H = r.height; cx.setTransform(d, 0, 0, d, 0, 0); }
 window.addEventListener('resize', () => { if (screen === 'play') fit(); });
-const CHC = [['#ff6f61', '#c4443a'], ['#3da9fc', '#1b6fb5'], ['#43c96a', '#25904a'], ['#ffb300', '#c27d00']];
+const CHC = [['#d9402f', '#9c2a1d'], ['#1a78cf', '#0f5292'], ['#22834a', '#145a30'], ['#ffb300', '#c27d00', '#4a2c00']];
 const heartSVG = lost => `<svg viewBox="0 0 24 24" class="${lost ? 'lost' : ''}"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff4b6e" stroke="#fff" stroke-width="1.6"/><ellipse cx="8.5" cy="8.5" rx="1.6" ry="1" fill="#fff" opacity=".7"/></svg>`;
 function perkKind() { return save.eq ? +save.eq.split('-')[1] % 5 : -1; }
 
@@ -327,7 +327,7 @@ function renderQ(m) {
   hideWhy(); const q = m.prob.q.split('\n'), long = q[q.length - 1].length > 20, back = m.prob.back ? '<b>다시 나온 문제</b> ' : '';
   $('#qbox').innerHTML = (q.length > 1 || back ? `<div class="q1">${back}${q.length > 1 ? rich(q[0]) : ''}</div>` : '') + `<div class="q2${long ? ' long' : ''}">${rich(q[q.length - 1])}</div>`;
   P.dis = new Set();
-  $('#choices').innerHTML = m.prob.c.map((c, i) => `<button class="ch" data-i="${i}" style="--c:${CHC[i][0]};--d:${CHC[i][1]}"><span class="k">${i + 1}</span>${rich(c)}</button>`).join('');
+  $('#choices').innerHTML = m.prob.c.map((c, i) => `<button class="ch" data-i="${i}" style="--c:${CHC[i][0]};--d:${CHC[i][1]}${CHC[i][2] ? `;color:${CHC[i][2]};text-shadow:none` : ''}"><span class="k">${i + 1}</span>${rich(c)}</button>`).join('');
   if (perkKind() === 2) { const wr = m.prob.c.map((c, i) => i).filter(i => m.prob.c[i] !== m.prob.a); const k = wr[R(0, wr.length - 1)]; P.dis.add(k); $('#choices').children[k].classList.add('off'); }
 }
 $('#choices').addEventListener('pointerdown', e => { const b = e.target.closest('.ch'); if (!b) return; e.preventDefault(); answer(+b.dataset.i); });
