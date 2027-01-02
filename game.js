@@ -231,7 +231,7 @@ function renderMap() {
     const done = [0, 1, 2, 3, 4].every(i => stOf(grade, r * 5 + i) > 0);
     let row = '';
     for (let i = 0; i < 5; i++) {
-      const idx = r * 5 + i, st = stOf(grade, idx), unlocked = idx === 0 || stOf(grade, idx - 1) > 0, boss = i === 4;
+      const idx = r * 5 + i, st = stOf(grade, idx), unlocked = idx === 0 || st > 0 || stOf(grade, idx - 1) > 0, boss = i === 4;
       const cur = unlocked && st === 0 && (idx === 0 || stOf(grade, idx - 1) > 0);
       row += `<button class="isle${unlocked ? '' : ' lock'}${boss ? ' boss' : ''}${cur ? ' cur' : ''}" data-i="${idx}" ${unlocked ? '' : 'disabled'} aria-label="${ISL[idx]}">${cur ? '<span class="flag"></span>' : ''}<span class="no">${idx + 1}</span>${isleSVG(r, boss)}<span class="st">${[1, 2, 3].map(k => STAR(st >= k)).join('')}</span></button>`;
     }
@@ -290,28 +290,42 @@ const CHC = [['#ff6f61', '#c4443a'], ['#3da9fc', '#1b6fb5'], ['#43c96a', '#25904
 const heartSVG = lost => `<svg viewBox="0 0 24 24" class="${lost ? 'lost' : ''}"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff4b6e" stroke="#fff" stroke-width="1.6"/><ellipse cx="8.5" cy="8.5" rx="1.6" ry="1" fill="#fff" opacity=".7"/></svg>`;
 function perkKind() { return save.eq ? +save.eq.split('-')[1] % 5 : -1; }
 
-function startStage(idx) {
+function startStage(idx, carry) {
   const def = MG.GR[grade][idx], boss = def.b, pk = perkKind(), slow = save.slow ? 1.5 : 1;
   const Tn = (22 - 8 * idx / 19) * slow, hp = 7 + Math.floor(idx / 5);
   P = {
     g: grade, idx, def, boss, reg: Math.floor(idx / 5), maxH: 3 + (pk === 1 ? 1 : 0), hearts: 3 + (pk === 1 ? 1 : 0), lost: 0, mons: [], spawned: 0, total: 8 + Math.floor(idx / 5), spawnT: .3, Tn, gap: Tn * .5,
     v: (1 / (boss ? Math.max(hp * 7.5, 50) * slow : Tn)) * (pk === 0 ? .88 : 1), bossHp: hp, minT: Tn * .8, combo: 0, need: pk === 3 ? 3 : 5, best: 0, freeze: 0, frz: pk === 4 ? 8 : 5,
-    parts: [], proj: [], texts: [], shake: 0, flash: 0, front: null, wrong: 0, dis: new Set(), ready: 1.6, over: null, endT: 0, missed: new Map(), seen: 0, lock: 0, t: 0, recoil: 0, bot: 1, kills: 0
+    parts: [], proj: [], texts: [], shake: 0, flash: 0, front: null, wrong: 0, dis: new Set(), ready: 1.6, over: null, endT: 0, missed: new Map(), asked: 0, extra: 0, calm: 0, again: (carry || []).slice(0, 2).map((prob, i) => ({ prob, at: 2 + i * 2 })), lock: 0, t: 0, recoil: 0, bot: 1, kills: 0
   };
-  show('play'); closeModal(); fit(); $('#pName').textContent = ISL[idx] + (boss ? ' (보스)' : '');
+  show('play'); closeModal(); hideWhy(); fit(); $('#pName').textContent = ISL[idx] + (boss ? ' (보스)' : '');
   $('#qbox').innerHTML = ''; $('#choices').innerHTML = ''; hudHearts(); hudCombo();
   if (boss) spawn(true);
   $('#ready').classList.remove('hidden');
 }
+/* 틀린 문제는 두 문제쯤 뒤에 다시 나온다 */
+function nextProb(boss) {
+  P.asked++; const k = P.again.findIndex(a => a.at <= P.asked); if (k < 0) return MG.stageProblem(P.g, P.idx, boss);
+  const pr = P.again.splice(k, 1)[0].prob, c = pr.c.slice(); for (let i = c.length - 1; i > 0; i--) { const j = R(0, i); [c[i], c[j]] = [c[j], c[i]]; }
+  return { ...pr, c, back: (pr.back || 0) + 1 };
+}
+function putBack(m) {
+  const pr = m.prob; if ((pr.back || 0) > 1 || P.again.some(a => a.prob.q === pr.q)) return;
+  if (P.boss) { if (!m.boss || m.hp > 1) P.again.push({ prob: pr, at: P.asked + (m.boss ? Math.min(3, m.hp - 1) : 3) }); return; }
+  // 뒤에 올 괴물이 모자라면 한 판에 두 마리까지 더 온다
+  const left = P.total - P.spawned, room = left + 2 - P.extra, k = Math.min(room, Math.max(1, 3 - P.mons.filter(o => o !== m && !o.dying).length)); if (k < 1) return;
+  const more = Math.min(2 - P.extra, Math.max(0, Math.max(k, P.again.length + 1) - left)); P.extra += more; P.total += more;
+  P.again.push({ prob: pr, at: P.asked + k });
+}
 function spawn(boss) {
-  const m = { id: ++uid, p: 0, boss: !!boss, hp: boss ? P.bossHp : 1, maxhp: boss ? P.bossHp : 1, dying: 0, ph: Math.random() * 6, prob: MG.stageProblem(P.g, P.idx, P.boss), hurt: 0, frozen: false, sz: boss ? 1.75 : 1, pop: 0 };
+  const m = { id: ++uid, p: 0, boss: !!boss, hp: boss ? P.bossHp : 1, maxhp: boss ? P.bossHp : 1, dying: 0, ph: Math.random() * 6, prob: nextProb(P.boss), hurt: 0, frozen: false, sz: boss ? 1.75 : 1, pop: 0 };
   if (boss) m.p = 0.02; P.mons.push(m); if (!boss && !P.boss) P.spawned++;
 }
 function hudHearts() { $('#hearts').innerHTML = Array.from({ length: P.maxH }, (_, i) => heartSVG(i >= P.hearts)).join(''); }
 function hudCombo() { $('#combo').innerHTML = Array.from({ length: P.need }, (_, i) => `<i class="${i < P.combo ? 'on' : ''}"></i>`).join(''); }
 function renderQ(m) {
-  const q = m.prob.q.split('\n'); const long = q[q.length - 1].length > 20;
-  $('#qbox').innerHTML = (q.length > 1 ? `<div class="q1">${rich(q[0])}</div>` : '') + `<div class="q2${long ? ' long' : ''}">${rich(q[q.length - 1])}</div>`;
+  hideWhy(); const q = m.prob.q.split('\n'), long = q[q.length - 1].length > 20, back = m.prob.back ? '<b>다시 나온 문제</b> ' : '';
+  $('#qbox').innerHTML = (q.length > 1 || back ? `<div class="q1">${back}${q.length > 1 ? rich(q[0]) : ''}</div>` : '') + `<div class="q2${long ? ' long' : ''}">${rich(q[q.length - 1])}</div>`;
   P.dis = new Set();
   $('#choices').innerHTML = m.prob.c.map((c, i) => `<button class="ch" data-i="${i}" style="--c:${CHC[i][0]};--d:${CHC[i][1]}"><span class="k">${i + 1}</span>${rich(c)}</button>`).join('');
   if (perkKind() === 2) { const wr = m.prob.c.map((c, i) => i).filter(i => m.prob.c[i] !== m.prob.a); const k = wr[R(0, wr.length - 1)]; P.dis.add(k); $('#choices').children[k].classList.add('off'); }
@@ -325,7 +339,12 @@ function say(txt, x, y, col = '#fff', big = 1) { P.texts.push({ t: txt, x, y, li
 function burst(x, y, n, cols, sp = 220) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(sp * .3, sp); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: rnd(.5, 1), max: 1, r: rnd(3, 8), col: cols[R(0, cols.length - 1)], star: Math.random() < .4 }); } }
 function geo() { const u = Math.min(H * .19, W * .11), laneY = H * .66; return { u, laneY, spawnX: W - u * 1.0, campX: W * .26 + u * .3, heroX: W * .11, heroY: laneY + u * .1 }; }
 const monPos = (m, G) => ({ x: G.spawnX + (G.campX - G.spawnX) * m.p, y: G.laneY - (m.boss ? G.u * .35 : 0), r: G.u * .62 * m.sz });
-function addMiss(prob) { if (!P.missed.has(prob.q) && P.missed.size < 4) P.missed.set(prob.q, prob); }
+function addMiss(prob, got, seen) { const o = P.missed.get(prob.q) || { prob }; o.ok = false; if (got != null) o.got = got; if (seen) o.seen = true; P.missed.set(prob.q, o); }
+/* 틀린 문제를 그림으로 풀어 주는 판. 처음에는 답 자리가 ?, 또 틀리면 답까지 */
+const whyEl = $('#why');
+function whyHTML(pr, got, full) { try { const w = WHY(pr, got, full); return `<div class="pic">${w.svg}</div><p>${rich(w.say)}</p>`; } catch (e) { console.warn(e); return ''; } }
+function hideWhy() { whyEl.classList.add('hidden'); whyEl.innerHTML = ''; if (P) P.calm = 0; }
+function showWhy(pr, got, full) { const h = whyHTML(pr, got, full); if (!h) return hideWhy(); whyEl.innerHTML = h; whyEl.classList.remove('hidden'); P.calm = (full ? 6 : 10) * (save.slow ? 1.5 : 1); }
 
 function answer(i) {
   if (!P || P.over || P.ready > 0 || P.lock > 0 || P.paused || !P.front || P.dis.has(i)) return;
@@ -334,13 +353,14 @@ function answer(i) {
     AU.ok(); if (P.wrong === 0) { P.combo++; P.streak = (P.streak || 0) + 1; save.stat.combo = Math.max(save.stat.combo, P.streak); } else { P.combo = 0; P.streak = 0; }
     P.recoil = 1; P.lock = .3; P.proj.push({ m, t: 0, x0: G.heroX + G.u * 1.2, y0: G.heroY - G.u * .95, boss: m.boss });
     say(['좋아요!', '명중!', '굿!', '멋져요!', '대단해요!'][R(0, 4)], mp.x, mp.y - mp.r * 1.4, '#fff3a0');
-    if (m.boss) { m.hp--; if (m.hp > 0) { m.prob = MG.stageProblem(P.g, P.idx, true); P.wrong = 0; renderQ(m); } else { m.dying = 1; P.mons.forEach(o => { if (o !== m) o.dying = 1; }); P.over = 'win'; P.endT = 1.7; P.front = null; } }
+    if (pr.back && P.wrong === 0 && P.missed.has(pr.q)) P.missed.get(pr.q).ok = true;
+    hideWhy();
+    if (m.boss) { m.hp--; if (m.hp > 0) { m.prob = nextProb(true); P.wrong = 0; renderQ(m); } else { m.dying = 1; P.mons.forEach(o => { if (o !== m) o.dying = 1; }); P.over = 'win'; P.endT = 1.7; P.front = null; } }
     else { m.dying = 1; P.wrong = 0; }
     if (P.combo >= P.need) { P.combo = 0; P.freeze = P.frz; AU.combo(); say('얼음 파도!', W / 2, H * .3, '#9ff3ff', 1.6); }
     hudCombo();
   } else {
-    AU.bad(); P.wrong++; P.lock = .5; if (P.wrong === 2) P.seen++; P.dis.add(i); btn.classList.add('bad'); addMiss(pr); P.combo = 0; P.streak = 0; hudCombo(); m.p = Math.min(.985, m.p + (m.boss ? .03 : .06)); P.shake = .25;
-    say('괜찮아요! 다시!', mp.x, mp.y - mp.r * 1.4, '#ffd0d0');
+    AU.bad(); P.wrong++; P.lock = .5; P.dis.add(i); btn.classList.add('bad'); if (P.wrong === 1) putBack(m); addMiss(pr, pr.c[i], P.wrong > 1); showWhy(pr, pr.c[i], P.wrong > 1); P.combo = 0; P.streak = 0; hudCombo(); m.p = Math.min(.985, m.p + (m.boss ? .03 : .06)); P.shake = .25;
     if (P.wrong >= 2) { [...$('#choices').children].forEach((b, k) => { if (pr.c[k] === pr.a) b.classList.add('hint'); else b.classList.add('dis'); }); }
   }
 }
@@ -364,22 +384,23 @@ function updatePlay(dt) {
   for (const b of P.proj) { b.t += dt / .28; if (b.t >= 1 && !b.done) { b.done = true; const mp = monPos(b.m, G); AU.boom(); burst(mp.x, mp.y, b.m.boss && b.m.hp <= 0 ? 60 : 16, ['#ffd54a', '#ff8a3c', '#fff', '#ff5252']); if (b.m.boss && b.m.hp > 0) { b.m.hurt = .4; b.m.p = Math.max(0, b.m.p - .07); } else { P.kills++; b.m.dead = true; } } }
   P.proj = P.proj.filter(b => !b.done); P.mons = P.mons.filter(m => !m.dead);
   if (P.over) { P.endT -= dt; if (P.endT <= 0 && !P.shown) { P.shown = true; showResult(P.over === 'win'); } return; }
+  const slow = P.calm > 0 ? .2 : 1; P.calm -= dt; // 그림을 보는 동안은 느리게
   const fz = P.freeze > 0; if (fz) P.freeze -= dt; P.mons.forEach(m => m.frozen = fz);
   // 생성
   if (!fz) {
     if (!P.boss) {
-      P.spawnT -= dt; const alive = P.mons.filter(m => !m.dying).length;
+      P.spawnT -= dt * slow; const alive = P.mons.filter(m => !m.dying).length;
       if (alive === 0 && P.spawned < P.total) P.spawnT = Math.min(P.spawnT, .35);
       if (P.spawned < P.total && P.spawnT <= 0 && alive < 3) { spawn(false); P.spawnT = P.gap; }
-    } else { P.minT -= dt; const al = P.mons.filter(m => !m.boss && !m.dying).length; if (P.minT <= 0 && al < 2) { spawn(false); P.minT = P.Tn * .9; } }
+    } else { P.minT -= dt * slow; const al = P.mons.filter(m => !m.boss && !m.dying).length; if (P.minT <= 0 && al < 2) { spawn(false); P.minT = P.Tn * .9; } }
   }
   // 이동
   for (const m of P.mons) {
-    if (m.dying || fz) continue; m.p += P.v * dt * (m.boss ? 1 : 1);
+    if (m.dying || fz) continue; m.p += P.v * dt * slow;
     if (m.p >= 1) {
-      const mp = monPos(m, G); AU.hit(); P.hearts--; P.lost++; P.shake = .5; P.flash = 1; hudHearts(); addMiss(m.prob); P.combo = 0; P.streak = 0; hudCombo();
+      const mp = monPos(m, G); AU.hit(); P.hearts--; P.lost++; P.shake = .5; P.flash = 1; hudHearts(); if (!P.missed.has(m.prob.q) || m.prob.back) putBack(m); addMiss(m.prob); P.combo = 0; P.streak = 0; hudCombo();
       burst(G.campX, G.laneY, 24, ['#ff5252', '#ffb74d', '#fff']); say('앗!', G.campX + G.u, G.laneY - G.u * 1.5, '#ff9a9a', 1.4);
-      if (m.boss) { m.p = .4; m.prob = MG.stageProblem(P.g, P.idx, true); P.wrong = 0; renderQ(m); } else { m.dead = true; if (P.front === m) P.front = null; }
+      if (m.boss) { m.p = .4; m.prob = nextProb(true); P.wrong = 0; renderQ(m); } else { m.dead = true; if (P.front === m) P.front = null; }
       if (P.hearts <= 0) { P.over = 'lose'; P.endT = 1.1; AU.lose(); P.mons.forEach(o => o.dying = 1); return; }
     }
   }
@@ -387,7 +408,7 @@ function updatePlay(dt) {
   if (!P.boss && P.spawned >= P.total && P.mons.length === 0) { P.over = 'win'; P.endT = .8; }
   // 앞 몬스터
   let f = null; for (const m of P.mons) if (!m.dying && (!f || m.p > f.p)) f = m;
-  if (f !== P.front) { P.front = f; P.wrong = 0; if (f) renderQ(f); }
+  if (f !== P.front) { P.front = f; P.wrong = 0; if (f) renderQ(f); else hideWhy(); }
   if (AUTO && P.front) { P.bot -= dt; if (P.bot <= 0) { const m = P.front, ci = m.prob.c.indexOf(m.prob.a); let k = ci; if (Math.random() < WRONGRATE) { const w = m.prob.c.map((c, i) => i).filter(i => i !== ci && !P.dis.has(i)); k = w.length ? w[R(0, w.length - 1)] : ci; } if (P.dis.has(k)) k = ci; answer(k); P.bot = rnd(1.0, 2.4); } }
 }
 function drawPlay(t) {
@@ -424,22 +445,25 @@ function drawPlay(t) {
 /* ---------- 결과 ---------- */
 function showResult(win) {
   const { g, idx, boss } = P; let html = '';
-  const missHTML = P.missed.size ? `<div class="miss"><b>다시 볼까요?</b>${[...P.missed.values()].slice(0, 3).map(p => `<div><span>${rich(p.q.replace('\n', ' '))}</span><span>${rich(p.a)}</span></div>`).join('')}</div>` : '';
+  const miss = [...P.missed.values()].sort((a, b) => a.ok - b.ok).slice(0, 4), carry = miss.filter(o => !o.ok).map(o => ({ ...o.prob, back: 0 }));
+  const missHTML = miss.length ? `<div class="miss"><b>틀린 문제를 누르면 그림으로 풀어 줘요</b>${miss.map((o, i) => `<button class="mq" data-q="${i}" aria-expanded="false"><span>${rich(o.prob.q.replace('\n', ' '))}</span>${o.ok ? '<small>다시 맞힘</small>' : ''}<em>${rich(o.prob.a)}</em></button><div class="mw hidden"></div>`).join('')}</div>` : '';
   if (win) {
-    AU.win(); const stars = Math.max(1, 3 - P.lost - (P.seen >= 5 ? 2 : P.seen >= 2 ? 1 : 0)); const prev = stOf(g, idx); save.st[g][idx] = Math.max(prev, stars); for (let i = 0; i < 20; i++) save.st[g][i] = save.st[g][i] || 0;
+    AU.win(); const seen = [...P.missed.values()].filter(o => o.seen && !o.ok).length, stars = Math.max(1, 3 - P.lost - (seen >= 5 ? 2 : seen >= 2 ? 1 : 0)); const prev = stOf(g, idx); save.st[g][idx] = Math.max(prev, stars); for (let i = 0; i < 20; i++) save.st[g][i] = save.st[g][i] || 0;
     const rw = []; const cid = g + '-' + idx; if (!save.comp.includes(cid)) { save.comp.push(cid); rw.push(`<div class="rw"><canvas data-comp="${g}-${idx}"></canvas><div>새 동료 ${CNAME[idx]}!<small>${PERK[idx % 5]}</small></div></div>`); if (!save.eq) save.eq = cid; }
     if (boss) { const r = Math.floor(idx / 5), gid = g + '-' + r; if (!save.gear.includes(gid)) { save.gear.push(gid); rw.push(`<div class="rw"><canvas data-gear="${g}-${r}"></canvas><div>새 장비 ${GNAME[r]}!<small>영웅이 멋지게 변해요</small></div></div>`); } }
     const nm = checkMedals(); persist();
     const medalHTML = nm.map(m => `<div class="rw" style="background:#e9fbe9;border-color:#7be07b"><div style="width:48px">${medalSVG(m.c)}</div><div>메달! ${m.n}<small>${m.d}</small></div></div>`).join('');
     html = `<div class="card"><h1>${boss ? '보스를 이겼어요!' : '섬을 지켰어요!'}</h1><div class="stars">${[1, 2, 3].map(k => `<span>${STAR(stars >= k, 64).replace('<svg', `<svg class="${stars >= k ? 'pop' : ''}" style="animation-delay:${k * .2}s"`)}</span>`).join('')}</div>${stars < 3 ? `<p>${P.lost ? '하트를 지키면' : '정답이 반짝이기 전에 맞히면'} 별을 더 받아요</p>` : ''}${rw.join('')}${medalHTML}${missHTML}<div class="btns"><button class="btn gray" id="rMap">지도</button><button class="btn blue" id="rAgain">다시</button>${idx < 19 ? '<button class="btn green" id="rNext">다음 섬</button>' : ''}</div></div>`;
   } else {
-    html = `<div class="card"><h1 class="lose">파도에 휩쓸렸어요!</h1><p>다시 도전해요. 이번에는 더 잘할 수 있어요!</p>${missHTML}<div class="btns"><button class="btn gray" id="rMap">지도</button><button class="btn green" id="rAgain">다시 도전</button></div></div>`;
+    html = `<div class="card"><h1 class="lose">파도에 휩쓸렸어요!</h1>${missHTML}<div class="btns"><button class="btn gray" id="rMap">지도</button><button class="btn green" id="rAgain">다시 도전</button></div></div>`;
   }
   (window.__MI_LOG = window.__MI_LOG || []).push({ g, idx, win, lost: P.lost }); document.documentElement.dataset.log = JSON.stringify(window.__MI_LOG);
-  openModal(html);
+  openModal(html); hideWhy();
+  const mq = [...modal.querySelectorAll('.mq')], look = n => mq.forEach((b, i) => { const on = i === n && b.nextElementSibling.classList.contains('hidden'), w = b.nextElementSibling; w.classList.toggle('hidden', !on); b.setAttribute('aria-expanded', on); w.innerHTML = on ? whyHTML(miss[i].prob, miss[i].got, true) : ''; if (on) b.scrollIntoView({ block: 'nearest' }); });
+  mq.forEach((b, i) => b.onclick = () => { AU.click(); look(i); }); if (!win && mq.length) look(0);
   const go = (fn) => () => { AU.click(); fn(); };
   $('#rMap').onclick = go(() => { P = null; closeModal(); renderMap(); show('map'); });
-  $('#rAgain').onclick = go(() => startStage(idx));
+  $('#rAgain').onclick = go(() => startStage(idx, carry));
   if ($('#rNext')) $('#rNext').onclick = go(() => startStage(idx + 1));
   if (AUTO && !window.__SIMALL) setTimeout(() => { const lim = +Q.get('chain') || 1; if ((window.__MI_LOG.length < lim) && win && idx < 19) startStage(idx + 1); else if (!win && window.__MI_LOG.length < lim) startStage(idx); }, 1200);
 }

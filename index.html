@@ -87,7 +87,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #cvwrap{position:relative;flex:1;min-height:150px;overflow:hidden;background:#38b6e6}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #qbox{background:linear-gradient(#fff,#e9f4ff);padding:6px 10px 4px;text-align:center;min-height:84px;display:flex;flex-direction:column;justify-content:center;align-items:center;border-top:4px solid #0b5aa0;position:relative}
-#qbox .q1{font-size:15px;font-weight:700;color:#4b6d93}
+#qbox .q1{font-size:16px;font-weight:700;color:#4b6d93}
+#qbox .q1 b{color:#c2410c}
 #qbox .q2{font-size:min(9vw,46px);font-weight:900;color:#10335a;line-height:1.15}
 #qbox .q2.long{font-size:min(5.2vw,28px)}
 #choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#d9ecff}
@@ -108,6 +109,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .fr i{font-style:normal;padding:0 .18em}
 .fr i:first-child{border-bottom:.09em solid currentColor}
 .wh{vertical-align:middle;margin-right:.04em}
+/* 틀렸을 때 나오는 그림판 */
+#why{position:absolute;z-index:3;left:50%;top:10px;width:min(920px,calc(100% - 20px));transform:translateX(-50%);display:flex;align-items:center;gap:22px;background:#fff;border:4px solid #0b5aa0;border-radius:24px;padding:8px 22px 8px 12px;animation:drop .22s ease-out}
+@keyframes drop{from{transform:translate(-50%,-26px);opacity:0}}
+#why .pic{flex:0 0 min(440px,52%)}
+#why svg,.mw svg{display:block;width:100%;height:auto}
+#why p{flex:1;margin:0;font-size:25px;font-weight:700;line-height:1.5;text-align:left;text-wrap:balance}
+@media(max-width:700px){#why{flex-direction:column;gap:2px;top:8px;width:calc(100% - 16px);padding:6px 12px 10px}#why .pic{flex:none;width:100%}#why p{font-size:18px;line-height:1.42;text-align:center}}
+@media(max-height:520px){#why{inset:0;width:100%;transform:none;border-radius:0;border-width:0 0 4px;flex-direction:row;gap:14px;padding:4px 14px;animation:none}#why .pic{flex:0 0 50%;width:auto}#why svg{max-height:calc(100vh - 170px)}#why p{font-size:18px;text-align:left}}
 /* 모달 */
 #modal{position:fixed;inset:0;background:rgba(5,30,60,.62);display:flex;align-items:center;justify-content:center;z-index:20;padding:10px}
 .card{background:linear-gradient(#fff,#eaf6ff);border-radius:28px;padding:18px 18px 16px;max-width:560px;width:100%;max-height:94vh;overflow:auto;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.2),0 20px 40px rgba(0,0,0,.4);animation:pop .25s cubic-bezier(.3,1.5,.5,1)}
@@ -122,10 +131,17 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .rw{display:flex;gap:10px;justify-content:center;align-items:center;background:#fff7d6;border:3px solid #ffd54a;border-radius:20px;padding:8px 12px;margin:8px 0;font-weight:900;font-size:18px;text-align:left}
 .rw canvas{width:72px;height:72px;flex:none}
 .rw small{display:block;font-weight:700;font-size:14px;color:#7a5a00}
-.miss{background:#eef5ff;border-radius:16px;padding:8px 10px;margin:8px 0;text-align:left;font-size:17px;font-weight:700}
-.miss b{display:block;font-size:14px;color:#4b6d93;margin-bottom:2px}
-.miss div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px dashed #b9cfe8}
-.miss div span:last-child{color:#1b8a3a}
+.miss{background:#eef5ff;border-radius:16px;padding:8px 12px 4px;margin:8px 0;text-align:left;font-size:18px;font-weight:700}
+.miss>b{display:block;font-size:15px;color:#4b6d93;margin-bottom:4px}
+.mq{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:4px 2px;background:none;border-top:2px solid #cfe0f2;text-align:left;font-weight:700}
+.mq span:first-child{flex:1}
+.mq small{flex:none;font-size:14px;color:#4b6d93}
+.mq em{flex:none;font-style:normal;color:#1b8a3a}
+.mq::after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 2px;border:solid #4b6d93;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.mq[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+.mw{background:#fff;border-radius:12px;padding:8px 10px 10px;margin-bottom:8px}
+.mw .pic{max-width:420px;margin:0 auto}
+.mw p{margin:4px 0 0;font-size:18px;text-align:center;color:#10335a}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .tabs{display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
 .tabs button{padding:7px 14px;border-radius:999px;background:#dbe9f7;font-weight:900;font-size:16px;color:#35557d}
@@ -173,13 +189,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <div class="nm" id="pName"></div>
       <div id="combo"></div>
     </div>
-    <div id="cvwrap"><canvas id="cv"></canvas><div id="ready" class="hidden"></div></div>
+    <div id="cvwrap"><canvas id="cv"></canvas><div id="ready" class="hidden"></div><div id="why" class="hidden" role="status"></div></div>
     <div id="qbox"></div>
     <div id="choices"></div>
   </section>
 </div>
 <div id="modal" class="hidden"></div>
 <script src="problems.js?v=2"></script>
-<script src="game.js?v=3"></script>
+<script src="why.js?v=1"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
